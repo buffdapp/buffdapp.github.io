@@ -4,6 +4,7 @@ import { GLTFLoader } from './GLTFLoader.js';
 import { MeshoptDecoder } from './meshopt_decoder.module.js';
 import { RoomEnvironment } from './RoomEnvironment.js';
 import * as RK from './ranks.js';
+import { initTutorial, startTutorial } from './mrbuff.js';
 
 const $=s=>document.querySelector(s),K='buffd-proto-v2';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -25,37 +26,129 @@ const MUS=[
 const MN=Object.fromEntries(MUS.map(m=>[m.k,m]));
 const BACKSIDE=['lats','traps','glutes','hams','triceps','calves'];
 const MESH={chest_muscles:'chest',deltoid:'delts',rotator_cuff:'delts',trapezius:'traps',neck_muscles:'traps',back_muscles:'lats',shoulder_muscles:'lats',upper_arm_muscles:['biceps','triceps'],forearm_muscles:'forearms',abdominal_muscles:'abs',gluteal:'glutes',quadriceps:'quads',adductors:'quads',iliopsoas:'quads',hamstrings:'hams',calf:'calves',shin_muscles:'calves',hand_muscles:'',foot_muscles:''};
+const G=(g,a)=>a.map(e=>({...e,g}));
 const EX=[
-{n:'Bench press',lift:'bench',al:['bench press barbell'],hits:{chest:.6,triceps:.25,delts:.15},cue:'Pinch your shoulder blades, lower the bar to mid-chest, press up and slightly back.'},
-{n:'Incline dumbbell press',hits:{chest:.6,delts:.25,triceps:.15},cue:'Bench at about 30 degrees, lower the dumbbells to your upper chest, press up and together.'},
-{n:'Cable fly',al:['chest fly'],hits:{chest:.85,delts:.15},cue:'Slight bend in the elbows, hug the handles together in front of your chest.'},
-{n:'Dips',hits:{triceps:.5,chest:.4,delts:.1},cue:'Lean slightly forward, lower until upper arms are parallel, press back up.'},
-{n:'Overhead press',lift:'ohp',al:['military press','shoulder press barbell','strict press'],hits:{delts:.6,triceps:.3,traps:.1},cue:'Squeeze glutes, press straight up, move your head through once the bar passes your face.'},
-{n:'Dumbbell shoulder press',al:['shoulder press dumbbell'],hits:{delts:.65,triceps:.3,traps:.05},cue:'Dumbbells at ear height, press up without arching your lower back.'},
-{n:'Lateral raise',al:['lat raise','side raise','side lateral raise'],hits:{delts:1},cue:'Light weight, lead with the elbows, stop at shoulder height.'},
+...G('Chest',[
+{n:'Bench press',lift:'bench',al:['bench press barbell','flat bench press'],hits:{chest:.6,triceps:.25,delts:.15},cue:'Pinch your shoulder blades, lower the bar to mid-chest, press up and slightly back.'},
+{n:'Incline bench press',al:['incline barbell bench press','incline barbell press'],hits:{chest:.55,delts:.25,triceps:.2},cue:'Bench at 30 to 45 degrees, lower the bar to your upper chest, press straight up.'},
+{n:'Decline bench press',al:['decline barbell press'],hits:{chest:.65,triceps:.25,delts:.1},cue:'Lock your feet in, lower the bar to your lower chest, press up.'},
+{n:'Dumbbell bench press',al:['dumbbell press','flat dumbbell press','dumbbell chest press'],hits:{chest:.6,triceps:.2,delts:.2},cue:'Lower the dumbbells to the sides of your chest, press up and slightly together.'},
+{n:'Incline dumbbell press',al:['incline dumbbell bench press'],hits:{chest:.6,delts:.25,triceps:.15},cue:'Bench at about 30 degrees, lower the dumbbells to your upper chest, press up and together.'},
+{n:'Smith machine bench press',al:['smith bench press','smith machine bench'],hits:{chest:.6,triceps:.25,delts:.15},cue:'Set the bench so the bar lands on mid-chest, lower under control, press.'},
+{n:'Machine chest press',al:['chest press','chest press machine','hammer strength press'],hits:{chest:.6,triceps:.25,delts:.15},cue:'Handles at mid-chest height, press out without slamming the lockout, slow on the way back.'},
+{n:'Cable fly',al:['chest fly','cable crossover','cable chest fly'],hits:{chest:.85,delts:.15},cue:'Slight bend in the elbows, hug the handles together in front of your chest.'},
+{n:'Dumbbell fly',al:['flat dumbbell fly','incline dumbbell fly'],hits:{chest:.85,delts:.15},cue:'Slight elbow bend, open wide until your chest stretches, then hug back up.'},
+{n:'Pec deck',al:['machine fly','machine chest fly','pec dec','pec fly'],hits:{chest:.9,delts:.1},cue:'Elbows slightly bent, squeeze the handles together, go slow on the way back.'},
+{n:'Push-up',al:['push up','press up'],hits:{chest:.55,triceps:.3,delts:.15},cue:'Body in a straight line, chest to the floor, push back up.'},
+{n:'Dips',al:['chest dip','parallel bar dip'],hits:{triceps:.5,chest:.4,delts:.1},cue:'Lean slightly forward, lower until upper arms are parallel, press back up.'}]),
+...G('Shoulders',[
+{n:'Overhead press',lift:'ohp',al:['military press','shoulder press barbell','strict press','standing barbell press','seated barbell press'],hits:{delts:.6,triceps:.3,traps:.1},cue:'Squeeze glutes, press straight up, move your head through once the bar passes your face.'},
+{n:'Dumbbell shoulder press',al:['shoulder press dumbbell','seated dumbbell press','seated dumbbell shoulder press'],hits:{delts:.65,triceps:.3,traps:.05},cue:'Dumbbells at ear height, press up without arching your lower back.'},
+{n:'Arnold press',hits:{delts:.7,triceps:.25,traps:.05},cue:'Start palms facing you, rotate them out as you press up.'},
+{n:'Machine shoulder press',al:['shoulder press machine'],hits:{delts:.65,triceps:.3,traps:.05},cue:'Seat set so the handles start at shoulder height, press up, control it down.'},
+{n:'Push press',hits:{delts:.45,triceps:.25,quads:.15,glutes:.1,traps:.05},cue:'Small dip with the knees, then drive the bar overhead in one move.'},
+{n:'Landmine press',hits:{delts:.5,chest:.3,triceps:.2},cue:'Hold the bar end at your shoulder, press up and forward, brace your core.'},
+{n:'Lateral raise',al:['lat raise','side raise','side lateral raise','dumbbell lateral raise'],hits:{delts:1},cue:'Light weight, lead with the elbows, stop at shoulder height.'},
+{n:'Cable lateral raise',hits:{delts:1},cue:'Cable low and behind you, raise out to the side to shoulder height.'},
+{n:'Machine lateral raise',al:['lateral raise machine'],hits:{delts:1},cue:'Pads on the outside of your arms, raise to shoulder height, lower slowly.'},
+{n:'Front raise',al:['dumbbell front raise','plate front raise'],hits:{delts:.9,chest:.1},cue:'Raise straight in front to eye level, no swinging.'},
+{n:'Rear delt fly',al:['reverse fly','reverse dumbbell fly','rear delt raise','bent over reverse fly'],hits:{delts:.7,traps:.3},cue:'Hinge forward, raise the dumbbells out wide with soft elbows, squeeze your upper back.'},
+{n:'Reverse pec deck',al:['reverse machine fly','rear delt machine','reverse pec dec'],hits:{delts:.65,traps:.35},cue:'Face the pad, push the handles back and out, pause, return slowly.'},
 {n:'Face pull',hits:{delts:.5,traps:.5},cue:'Rope at face height, pull toward your forehead with elbows high.'},
-{n:'Tricep pushdown',al:['triceps pushdown','tri pushdown','rope pushdown','pushdown'],hits:{triceps:1},cue:'Elbows locked at your sides, push down to full lockout.'},
-{n:'Skull crusher',hits:{triceps:1},cue:'Lower the bar toward your forehead with elbows pointed up, then extend.'},
-{n:'Deadlift',lift:'dead',al:['deadlift barbell'],hits:{glutes:.25,hams:.25,lats:.15,traps:.15,forearms:.1,quads:.1},cue:'Bar over midfoot, flat back, push the floor away and stand tall.'},
+{n:'Upright row',hits:{delts:.55,traps:.45},cue:'Pull the bar to chest height with elbows leading, stop if your shoulders pinch.'}]),
+...G('Back',[
+{n:'Deadlift',lift:'dead',al:['deadlift barbell','conventional deadlift'],hits:{glutes:.25,hams:.25,lats:.15,traps:.15,forearms:.1,quads:.1},cue:'Bar over midfoot, flat back, push the floor away and stand tall.'},
+{n:'Sumo deadlift',hits:{glutes:.3,quads:.2,hams:.2,lats:.1,traps:.1,forearms:.1},cue:'Wide stance, toes out, grip inside your knees, push your knees out and stand up.'},
+{n:'Trap bar deadlift',al:['hex bar deadlift','hex bar'],hits:{quads:.3,glutes:.25,hams:.2,traps:.15,forearms:.1},cue:'Stand in the middle of the bar, sit down a bit more than a deadlift, drive up.'},
+{n:'Rack pull',al:['block pull'],hits:{traps:.3,lats:.25,glutes:.2,hams:.15,forearms:.1},cue:'Bar starts at knee height, flat back, lock out by squeezing your glutes.'},
 {n:'Barbell row',lift:'row',al:['bent over row barbell','bent over row'],hits:{lats:.5,traps:.2,biceps:.2,forearms:.1},cue:'Hinge to about 45 degrees, pull the bar to your belly button, control it down.'},
-{n:'Pull-up',al:['pull up','chin up'],hits:{lats:.6,biceps:.3,forearms:.1},cue:'Start from a dead hang, pull your chest to the bar, no kipping.'},
-{n:'Lat pulldown',hits:{lats:.6,biceps:.3,forearms:.1},cue:'Lean back slightly, pull the bar to your upper chest, elbows down and back.'},
-{n:'Seated cable row',al:['seated row'],hits:{lats:.5,traps:.25,biceps:.2,forearms:.05},cue:'Sit tall, pull the handle to your stomach, squeeze your shoulder blades together.'},
-{n:'Shrug',hits:{traps:.8,forearms:.2},cue:'Lift your shoulders straight up to your ears, pause, lower.'},
-{n:'Barbell curl',lift:'curl',al:['bicep curl barbell','curl barbell'],hits:{biceps:.75,forearms:.25},cue:'Elbows pinned at your sides, curl without swinging, lower slowly.'},
+{n:'Pendlay row',hits:{lats:.5,traps:.25,biceps:.15,forearms:.1},cue:'Bar starts on the floor every rep, back flat, pull hard to your lower chest.'},
+{n:'Dumbbell row',al:['one arm dumbbell row','single arm dumbbell row','one arm row','single arm row'],hits:{lats:.6,biceps:.2,traps:.15,forearms:.05},cue:'Hand and knee on a bench, pull the dumbbell to your hip, don\'t twist.'},
+{n:'Chest-supported row',al:['chest supported row','incline dumbbell row','seal row'],hits:{lats:.5,traps:.3,biceps:.2},cue:'Chest on the pad, pull your elbows back, squeeze your shoulder blades.'},
+{n:'T-bar row',al:['t bar row','tbar row'],hits:{lats:.5,traps:.25,biceps:.2,forearms:.05},cue:'Hinge over, flat back, pull the handle to your chest.'},
+{n:'Seated cable row',al:['seated row','cable row','low row'],hits:{lats:.5,traps:.25,biceps:.2,forearms:.05},cue:'Sit tall, pull the handle to your stomach, squeeze your shoulder blades together.'},
+{n:'Machine row',al:['row machine','hammer strength row','seated machine row'],hits:{lats:.5,traps:.3,biceps:.2},cue:'Chest on the pad, pull the handles back, pause, return slowly.'},
+{n:'Lat pulldown',al:['pulldown','wide grip pulldown','wide grip lat pulldown'],hits:{lats:.6,biceps:.3,forearms:.1},cue:'Lean back slightly, pull the bar to your upper chest, elbows down and back.'},
+{n:'Close-grip lat pulldown',al:['close grip pulldown','v bar pulldown','neutral grip pulldown','close grip lat pulldown'],hits:{lats:.55,biceps:.35,forearms:.1},cue:'V-handle, pull to your upper chest, elbows tight to your sides.'},
+{n:'Straight-arm pulldown',al:['straight arm pulldown','cable pullover','lat pullover'],hits:{lats:.85,triceps:.15},cue:'Arms nearly straight, sweep the bar down to your thighs, feel your lats.'},
+{n:'Dumbbell pullover',al:['pullover'],hits:{lats:.5,chest:.4,triceps:.1},cue:'Lie across a bench, lower the dumbbell behind your head, pull it back over your chest.'},
+{n:'Pull-up',al:['pull up','wide grip pull up'],hits:{lats:.6,biceps:.3,forearms:.1},cue:'Start from a dead hang, pull your chest to the bar, no kipping.'},
+{n:'Chin-up',al:['chin up','underhand pull up'],hits:{lats:.5,biceps:.4,forearms:.1},cue:'Palms facing you, pull your chin over the bar, lower all the way.'},
+{n:'Neutral grip pull-up',al:['neutral grip pull up','hammer grip pull up'],hits:{lats:.55,biceps:.35,forearms:.1},cue:'Palms facing each other, pull your chest up to the handles.'},
+{n:'Assisted pull-up',al:['assisted pull up','assisted chin up','assisted dip'],hits:{lats:.6,biceps:.3,forearms:.1},cue:'Log the assist weight. Less assist over time means you\'re getting stronger.'},
+{n:'Muscle-up',al:['muscle up'],hits:{lats:.4,chest:.2,triceps:.2,biceps:.15,forearms:.05},cue:'Explosive pull to your chest, roll your wrists over the bar, press to lockout.'},
+{n:'Inverted row',al:['australian pull up','body row'],hits:{lats:.5,traps:.25,biceps:.25},cue:'Body straight under a bar, pull your chest to it, lower slowly.'},
+{n:'Back extension',al:['hyperextension','back hyper','45 degree back extension'],hits:{lats:.4,glutes:.35,hams:.25},cue:'Hinge at the hips, come up until your body is straight, don\'t overarch.'},
+{n:'Good morning',hits:{hams:.5,glutes:.25,lats:.25},cue:'Bar on your back, soft knees, push your hips back until your torso is near flat, stand up.'},
+{n:'Shrug',al:['barbell shrug'],hits:{traps:.8,forearms:.2},cue:'Lift your shoulders straight up to your ears, pause, lower.'},
+{n:'Dumbbell shrug',hits:{traps:.8,forearms:.2},cue:'Dumbbells at your sides, shrug straight up, pause, lower.'}]),
+...G('Biceps',[
+{n:'Barbell curl',lift:'curl',al:['bicep curl barbell','curl barbell','straight bar curl'],hits:{biceps:.75,forearms:.25},cue:'Elbows pinned at your sides, curl without swinging, lower slowly.'},
+{n:'EZ bar curl',al:['ez curl'],hits:{biceps:.75,forearms:.25},cue:'Grip the angled part, elbows still, curl up and lower slowly.'},
+{n:'Dumbbell curl',al:['bicep curl','curl','dumbbell bicep curl','alternating dumbbell curl'],hits:{biceps:.8,forearms:.2},cue:'Palms up, elbows still, curl without rocking your body.'},
 {n:'Hammer curl',hits:{biceps:.5,forearms:.5},cue:'Palms facing each other, curl without rocking.'},
-{n:'Preacher curl',hits:{biceps:.85,forearms:.15},cue:'Upper arms flat on the pad, curl up, lower all the way slowly.'},
-{n:'Back squat',lift:'squat',al:['squat barbell','back squat'],ex:['squat','barbell squat'],hits:{quads:.5,glutes:.3,hams:.1,abs:.1},cue:'Bar on upper back, brace hard, sit down between your heels until hips pass knees, drive up.'},
-{n:'Leg press',hits:{quads:.7,glutes:.2,calves:.1},cue:'Feet shoulder width, lower until knees hit about 90 degrees, no hard lockout.'},
-{n:'Bulgarian split squat',hits:{quads:.5,glutes:.4,hams:.1},cue:'Back foot on a bench, drop your back knee straight down, drive through the front heel.'},
+{n:'Incline dumbbell curl',al:['incline curl'],hits:{biceps:.9,forearms:.1},cue:'Lie back on an incline bench, arms hanging, curl without moving your elbows.'},
+{n:'Preacher curl',al:['ez bar preacher curl','machine preacher curl'],hits:{biceps:.85,forearms:.15},cue:'Upper arms flat on the pad, curl up, lower all the way slowly.'},
+{n:'Cable curl',al:['cable bicep curl','rope curl'],hits:{biceps:.85,forearms:.15},cue:'Elbows at your sides, curl the handle up, keep tension the whole way.'},
+{n:'Concentration curl',hits:{biceps:.9,forearms:.1},cue:'Elbow braced on your inner thigh, curl up slowly, squeeze at the top.'},
+{n:'Spider curl',hits:{biceps:.9,forearms:.1},cue:'Chest on an incline bench, arms hanging straight down, curl up.'},
+{n:'Bayesian curl',al:['bayesian cable curl'],hits:{biceps:.9,forearms:.1},cue:'Face away from the cable, arm behind you, curl forward. One arm at a time.'},
+{n:'Reverse curl',al:['reverse grip curl'],hits:{forearms:.6,biceps:.4},cue:'Palms down, curl up without letting your wrists bend.'}]),
+...G('Triceps',[
+{n:'Tricep pushdown',al:['triceps pushdown','tri pushdown','rope pushdown','pushdown','cable pushdown'],hits:{triceps:1},cue:'Elbows locked at your sides, push down to full lockout.'},
+{n:'Overhead tricep extension',al:['overhead extension','tricep extension','cable overhead extension','dumbbell overhead extension'],hits:{triceps:1},cue:'Elbows pointing up, lower behind your head for a deep stretch, extend.'},
+{n:'Skull crusher',al:['lying tricep extension','skullcrusher','ez bar skull crusher'],hits:{triceps:1},cue:'Lower the bar toward your forehead with elbows pointed up, then extend.'},
+{n:'Close-grip bench press',al:['close grip bench press','cgbp'],hits:{triceps:.5,chest:.35,delts:.15},cue:'Hands about shoulder width, elbows tucked, lower to your lower chest, press.'},
+{n:'Tricep kickback',al:['kickback','dumbbell kickback','triceps kickback'],hits:{triceps:1},cue:'Hinge over, upper arm still and level, straighten your elbow all the way.'},
+{n:'Diamond push-up',al:['diamond push up','close grip push up'],hits:{triceps:.5,chest:.4,delts:.1},cue:'Hands together under your chest, elbows tucked, chest to hands.'},
+{n:'Bench dip',al:['bench dips'],hits:{triceps:.8,chest:.1,delts:.1},cue:'Hands on a bench behind you, lower until elbows hit 90 degrees, press up.'}]),
+...G('Forearms',[
+{n:'Wrist curl',al:['forearm curl'],hits:{forearms:1},cue:'Forearms on your thighs, palms up, curl the weight with your wrists only.'},
+{n:'Reverse wrist curl',hits:{forearms:1},cue:'Palms down, lift the weight with your wrists only.'},
+{n:'Farmer\'s carry',al:['farmer walk','farmers walk','farmer carry'],hits:{forearms:.5,traps:.3,abs:.2},cue:'Heavy weights at your sides, stand tall, walk. Log weight per hand and steps as reps.'}]),
+...G('Quads',[
+{n:'Back squat',lift:'squat',al:['squat barbell','back squat','high bar squat','low bar squat'],ex:['squat','barbell squat'],hits:{quads:.5,glutes:.3,hams:.1,abs:.1},cue:'Bar on upper back, brace hard, sit down between your heels until hips pass knees, drive up.'},
+{n:'Front squat',hits:{quads:.65,glutes:.2,abs:.15},cue:'Bar on the front of your shoulders, elbows high, sit straight down.'},
+{n:'Goblet squat',hits:{quads:.6,glutes:.25,abs:.15},cue:'Hold a dumbbell at your chest, sit down between your knees, stand up tall.'},
+{n:'Hack squat',al:['hack squat machine'],hits:{quads:.75,glutes:.2,hams:.05},cue:'Back flat on the pad, lower until thighs are at least parallel, drive through your feet.'},
+{n:'Smith machine squat',al:['smith squat'],hits:{quads:.6,glutes:.3,hams:.1},cue:'Feet slightly forward, sit down under control, drive up.'},
+{n:'Pendulum squat',hits:{quads:.75,glutes:.25},cue:'Go as deep as you can with control, push through your whole foot.'},
+{n:'Leg press',al:['sled leg press','45 degree leg press','horizontal leg press'],hits:{quads:.7,glutes:.2,calves:.1},cue:'Feet shoulder width, lower until knees hit about 90 degrees, no hard lockout.'},
+{n:'Bulgarian split squat',al:['split squat','rear foot elevated split squat','bss'],hits:{quads:.5,glutes:.4,hams:.1},cue:'Back foot on a bench, drop your back knee straight down, drive through the front heel.'},
 {n:'Walking lunge',al:['lunge'],hits:{quads:.5,glutes:.4,calves:.1},cue:'Long steps, back knee almost touches the floor, stay upright.'},
-{n:'Romanian deadlift',al:['rdl','stiff leg deadlift'],hits:{hams:.6,glutes:.3,lats:.1},cue:'Soft knees, push hips back until you feel the hamstrings stretch, then stand up.'},
-{n:'Hip thrust',hits:{glutes:.8,hams:.2},cue:'Upper back on a bench, drive hips up until your body is flat, squeeze at the top.'},
-{n:'Leg curl',al:['lying leg curl','seated leg curl'],hits:{hams:1},cue:'Hips pinned to the pad, curl all the way, lower slowly.'},
-{n:'Leg extension',hits:{quads:1},cue:'Pause at the top, lower slowly.'},
-{n:'Calf raise',al:['standing calf raise','seated calf raise'],hits:{calves:1},cue:'Full stretch at the bottom, pause at the top.'},
+{n:'Reverse lunge',hits:{quads:.45,glutes:.45,hams:.1},cue:'Step back, drop your back knee toward the floor, push through your front foot.'},
+{n:'Step-up',al:['step up','box step up'],hits:{quads:.5,glutes:.45,calves:.05},cue:'Whole foot on the box, step up using the top leg, don\'t push off the bottom one.'},
+{n:'Leg extension',al:['quad extension'],hits:{quads:1},cue:'Pause at the top, lower slowly.'},
+{n:'Sissy squat',hits:{quads:1},cue:'Hold something for balance, lean back as your knees go forward, come back up.'},
+{n:'Hip adduction',al:['adduction machine','hip adductor','adductor'],hits:{quads:1},cue:'Squeeze your legs together, pause, open back up slowly.'},
+{n:'Bodyweight squat',al:['air squat'],hits:{quads:.6,glutes:.3,abs:.1},cue:'Arms forward, sit down until hips pass knees, stand up.'}]),
+...G('Glutes and hamstrings',[
+{n:'Romanian deadlift',al:['rdl','stiff leg deadlift','dumbbell romanian deadlift'],hits:{hams:.6,glutes:.3,lats:.1},cue:'Soft knees, push hips back until you feel the hamstrings stretch, then stand up.'},
+{n:'Hip thrust',al:['barbell hip thrust','glute thrust'],hits:{glutes:.8,hams:.2},cue:'Upper back on a bench, drive hips up until your body is flat, squeeze at the top.'},
+{n:'Glute bridge',hits:{glutes:.8,hams:.2},cue:'Back on the floor, drive your hips up, squeeze your glutes at the top.'},
+{n:'Cable glute kickback',al:['glute kickback','cable kickback glute'],hits:{glutes:.9,hams:.1},cue:'Ankle strap on, kick your leg straight back, squeeze, don\'t arch your back.'},
+{n:'Hip abduction',al:['abduction machine','hip abductor','abductor'],hits:{glutes:1},cue:'Push your knees out against the pads, pause, return slowly.'},
+{n:'Leg curl',al:['lying leg curl','hamstring curl'],hits:{hams:1},cue:'Hips pinned to the pad, curl all the way, lower slowly.'},
+{n:'Seated leg curl',hits:{hams:1},cue:'Thigh pad tight, curl your heels under the seat, lower slowly.'},
+{n:'Nordic curl',al:['nordic hamstring curl','nordic'],hits:{hams:1},cue:'Ankles locked, lower your body forward as slowly as you can, push back up with your hands.'},
+{n:'Kettlebell swing',al:['kb swing'],hits:{glutes:.5,hams:.35,abs:.15},cue:'Hinge back, snap your hips forward, let the bell float to chest height.'}]),
+...G('Calves',[
+{n:'Calf raise',al:['standing calf raise','machine calf raise','smith machine calf raise'],hits:{calves:1},cue:'Full stretch at the bottom, pause at the top.'},
+{n:'Seated calf raise',hits:{calves:1},cue:'Knees under the pad, full stretch at the bottom, pause at the top.'}]),
+...G('Full body',[
+{n:'Power clean',hits:{quads:.25,glutes:.2,traps:.2,hams:.15,delts:.1,forearms:.1},cue:'Pull from the floor, explode with your hips, catch the bar on your shoulders.'},
+{n:'Clean and jerk',hits:{quads:.25,glutes:.2,delts:.2,traps:.15,triceps:.1,hams:.1},cue:'Clean the bar to your shoulders, dip and drive, split your feet and lock it out overhead.'},
+{n:'Snatch',hits:{quads:.2,glutes:.2,traps:.2,hams:.15,delts:.15,abs:.1},cue:'Wide grip, pull from the floor, punch under the bar and catch it overhead.'}]),
+...G('Core',[
 {n:'Cable crunch',hits:{abs:1},cue:'Curl your ribs toward your hips, don\'t pull with your arms.'},
-{n:'Hanging leg raise',hits:{abs:1},cue:'Hang from a bar, raise your legs without swinging, lower slowly.'}];
+{n:'Hanging leg raise',al:['hanging knee raise','captain chair leg raise','knee raise'],hits:{abs:1},cue:'Hang from a bar, raise your legs without swinging, lower slowly.'},
+{n:'Crunch',al:['ab crunch','machine crunch','ab crunch machine'],hits:{abs:1},cue:'Lower back on the floor, curl your shoulders up, don\'t pull your neck.'},
+{n:'Sit-up',al:['sit up','decline sit up'],hits:{abs:1},cue:'Feet anchored, sit all the way up, lower slowly.'},
+{n:'Lying leg raise',al:['leg raise'],hits:{abs:1},cue:'Lower back pressed down, raise straight legs, lower without touching the floor.'},
+{n:'Ab wheel rollout',al:['ab wheel','ab roller','rollout'],hits:{abs:1},cue:'Roll out as far as you can with a flat back, pull back with your abs.'},
+{n:'Russian twist',hits:{abs:1},cue:'Lean back, feet up if you can, twist side to side. Each side counts as a rep.'},
+{n:'Plank',al:['front plank','side plank'],hits:{abs:1},cue:'Body straight, squeeze your glutes and abs. Log seconds held as reps.'}])];
+
 const EXN=Object.fromEntries(EX.map(e=>[e.n,e]));
 const T=(n,days)=>({name:n,days:days.map(([dn,...ex])=>({name:dn,ex:ex.map(([e,s,r])=>({n:e,sets:s,reps:r}))}))});
 const TEMPL=[
@@ -287,7 +380,8 @@ function rMe(){
   ${R.map(r=>`<div class="lrk"><div>${RK.badgeSVG(r.t.i,{size:54})}</div><div><div class="row" style="justify-content:space-between;gap:6px"><b>${r.ex}</b><span class="tier" style="color:light-dark(${RK.TIERS[r.t.i].c2},${RK.TIERS[r.t.i].c})">${r.t.name} ${r.t.div}</span></div><div class="note">Best ${RK.setText(r)} · ${r.ratio.toFixed(2)}x bodyweight${S.best[r.ex]&&S.best[r.ex].t?' · '+fmtD(S.best[r.ex].t):''}</div>${RK.segBar(r.t,r.toNext)}</div></div>`).join('')||'<p class="note">Log a set to get ranked.</p>'}
   <div class="row" style="margin-top:14px"><button class="btn" id="share">Copy share card</button><button class="btn alt" id="edit">Edit stats</button></div></div>
   <div class="card"><h2>Your data</h2><p class="note">Everything is saved on this phone only. Back it up to a file now and then (save it to Files or iCloud Drive) so you can restore it if you delete the app or switch phones.</p>
-  <div class="row" style="margin-top:10px"><button class="btn alt" id="backup" style="flex:1">Back up</button><label class="btn alt" style="flex:1;display:grid;place-items:center;cursor:pointer">Restore<input type="file" id="restore" accept="application/json,.json" hidden></label></div></div>
+  <div class="row" style="margin-top:10px"><button class="btn alt" id="backup" style="flex:1">Back up</button><label class="btn alt" style="flex:1;display:grid;place-items:center;cursor:pointer">Restore<input type="file" id="restore" accept="application/json,.json" hidden></label></div>
+  <button class="btn alt" id="replay" style="width:100%;margin-top:10px">Replay tutorial with Mr. Buff</button></div>
   <p class="credit">Anatomy: BodyParts3D © The Database Center for Life Science (CC BY 4.0); female body: MakeHuman (CC0). Modified by <a href="https://github.com/MervinR07/open-anatomy-3d">open-anatomy-3d</a> (CC BY 4.0), trimmed and recolored for Buff'D.</p>`;
   V.onPick=k=>{sel=k;rMe()};
   mountV($('#v-me'),[{p,o:{mode:'size',sel}}]);
@@ -296,7 +390,7 @@ function rMe(){
 /* ----- Train tab: splits, live workout, import ----- */
 const curSplit=()=>S.splits.find(s=>s.id===S.cur)||S.splits[0];
 const lastSets=n=>{for(let i=S.sessions.length-1;i>=0;i--){const it=S.sessions[i].items.find(x=>x.n===n);if(it&&it.sets.length)return it.sets}return null};
-const exOpts=v=>EX.map(e=>`<option ${e.n===v?'selected':''}>${esc(e.n)}</option>`).join('');
+const exOpts=v=>{const gs={};EX.forEach(e=>(gs[e.g||'Your exercises']??=[]).push(e));return Object.entries(gs).map(([g,a])=>`<optgroup label="${esc(g)}">${a.map(e=>`<option ${e.n===v?'selected':''}>${esc(e.n)}</option>`).join('')}</optgroup>`).join('')};
 function rLog(){
   const el=$('#t-log');
   if(TV==='live'&&S.live)return rLive(el);
@@ -386,7 +480,7 @@ function rEdit(el){
   V.host=null;
 }
 /* ----- Paste-a-split: AI formats free text into a split, the user confirms ----- */
-const ABBR=[[/\bdb\b/g,'dumbbell'],[/\bbb\b/g,'barbell'],[/\bohp\b/g,'overhead press'],[/\brdl'?s?\b/g,'romanian deadlift'],[/\bincl?\b/g,'incline'],[/\bpd\b/g,'pulldown'],[/\bext\b/g,'extension'],[/\bpullups?\b/g,'pull up'],[/\bchinups?\b/g,'chin up'],[/\braises\b/g,'raise'],[/\bcurls\b/g,'curl'],[/\bsquats\b/g,'squat'],[/\bpushdowns\b/g,'pushdown'],[/\bshrugs\b/g,'shrug'],[/\bflyes?\b|\bflys\b/g,'fly'],[/\bbench\b(?!\s*press)/g,'bench press']];
+const ABBR=[[/\bdb\b/g,'dumbbell'],[/\bbb\b/g,'barbell'],[/\bohp\b/g,'overhead press'],[/\brdl'?s?\b/g,'romanian deadlift'],[/\bincl?\b/g,'incline'],[/\bpd\b/g,'pulldown'],[/\bext\b/g,'extension'],[/\bpullups?\b/g,'pull up'],[/\bchinups?\b/g,'chin up'],[/\braises\b/g,'raise'],[/\bcurls\b/g,'curl'],[/\bsquats\b/g,'squat'],[/\bpushdowns\b/g,'pushdown'],[/\bshrugs\b/g,'shrug'],[/\bflyes?\b|\bflys\b/g,'fly'],[/\bpushups?\b/g,'push up'],[/\bsitups?\b/g,'sit up'],[/\bstepups?\b/g,'step up'],[/\bmuscleups?\b/g,'muscle up'],[/\bkb\b/g,'kettlebell'],[/\bez\s*bar\b/g,'ez bar'],[/\bskullcrushers\b/g,'skull crusher'],[/\bbench\b(?!\s*(press|dips?))/g,'bench press']];
 const norm=t=>ABBR.reduce((a,[r,v])=>a.replace(r,v),t.toLowerCase());
 function localParse(text){
   const days=[];let cur=null;
@@ -422,7 +516,7 @@ async function formatSplit(){
   let days=null,how='ai';const sample=await sampleP;
   if(sample){try{
     const prompt=`You turn a lifter's workout split, pasted from a notes app, into JSON for the Buff'D app.
-Exercise library. Use one of these exact names when the exercise matches, reading common shorthand (DB = dumbbell, BB = barbell, OHP = overhead press, RDL = Romanian deadlift, "bench" = bench press, chin-ups count as Pull-up):
+Exercise library. Use one of these exact names when the exercise matches, reading common shorthand (DB = dumbbell, BB = barbell, OHP = overhead press, RDL = Romanian deadlift, "bench" = bench press):
 ${EX.map(e=>e.n).join('; ')}
 Rules:
 - Return only JSON, no other text: {"name": string, "days": [{"name": string, "ex": [{"n": string or null, "src": string, "sets": integer, "reps": integer, "guess": boolean, "custom": {"name": string, "hits": {"muscle key": share}} or null}]}]}
@@ -453,7 +547,7 @@ const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.trim().replace(/^BUFFD-
 
 /* ----- CSV import (Strong, Hevy) ----- */
 function parseCSV(t){const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'){r.push(f);rows.push(r);r=[];f=''}else if(c!=='\r')f+=c}if(f||r.length){r.push(f);rows.push(r)}return rows}
-const words=s=>s.toLowerCase().replace(/[()\-_/]/g,' ').split(/\s+/).filter(Boolean).map(w=>w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w);
+const words=s=>s.toLowerCase().replace(/[()\-_/]/g,' ').split(/\s+/).filter(Boolean).map(w=>w==='ups'?'up':w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w);
 function matchEx(name){const ws=words(name),w=new Set(ws),j=ws.join(' ');for(const e of EX)if((e.ex||[]).includes(j))return e;let best=null,bs=0;for(const e of EX){for(const a of [e.n,...(e.al||[])]){const aw=words(a);if(aw.every(x=>w.has(x))&&aw.length>bs){bs=aw.length;best=e}}}return best}
 function importCSV(text){
   const rows=parseCSV(text).filter(r=>r.length>1);if(rows.length<2)return'That file looks empty.';
@@ -518,6 +612,7 @@ $('#o-go').addEventListener('click',()=>{
   LIFTS.forEach(l=>{const w=+$('#w-'+l.k).value,r=+$('#r-'+l.k).value||1,o=S.best[l.n];if(w>0)S.best[l.n]={w,r,t:(o&&o.w===w&&o.r===r&&o.t)?o.t:Date.now()};else delete S.best[l.n]});
   S.p={name,sex:obSex,bw,h,age,bf:bf>2&&bf<60?bf:0,self:1};save();$('#ob').hidden=true;tab='me';
   if(V.cache)Object.keys(V.cache).forEach(k=>{if(k.startsWith(name+'|'))delete V.cache[k]});render();
+  if(S.tut==='pending')setTimeout(()=>startTutorial('tour'),500);
 });
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;sel=null;if(tab==='log'&&S.live)TV='live';else if(tab==='log'&&TV==='done')TV='home';render();scrollTo(0,0)});
 document.addEventListener('click',e=>{
@@ -526,6 +621,7 @@ document.addEventListener('click',e=>{
   if(b=c('[data-spin]')){V.auto=!V.auto;V.snap=null;b.classList.toggle('on',V.auto);return}
   if(b=c('[data-m]')){sel=sel===b.dataset.m?null:b.dataset.m;rMe();if(sel)face(BACKSIDE.includes(sel));return}
   if(c('#edit')||c('#edit2')){openOb(S.p,S.best);return}
+  if(c('#replay')){startTutorial('replay');return}
   if(c('#backup')){const blob=new Blob([JSON.stringify({app:'buffd',v:1,at:new Date().toISOString(),data:S})],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=u;a.download='buffd-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Backup file made');return}
   if(c('#wisave')){const w=+$('#wi').value;if(!(w>60&&w<600)){toast('Enter your weight in pounds');return}S.p.bw=w;save();rMe();toast('Weight updated. Ranks and body adjusted.');return}
@@ -588,11 +684,15 @@ document.addEventListener('input',e=>{const t=e.target;
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.ei&&E){const[i,j]=t.dataset.ei.split('.').map(Number);if(t.dataset.ef==='n'){const x=E.days[i].ex[j];x.n=t.value;x.warn=0;if(t.value==='__other'){x.cn=x.cn||guessName(x.src);x.ch=x.ch||guessHits(x.cn)}rEdit($('#t-log'))}return}
   if(t.id==='restore'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(String(r.result)),d=o&&o.app==='buffd'?o.data:null;if(!d||!d.p||!Array.isArray(d.logs))throw 0;
-      localStorage.setItem(K,JSON.stringify(d));toast('Restored. Reloading...');setTimeout(()=>location.reload(),800)}catch(er){toast("That isn't a Buff'D backup file")}};r.readAsText(t.files[0]);return}
+      d.tut='done';localStorage.setItem(K,JSON.stringify(d));toast('Restored. Reloading...');setTimeout(()=>location.reload(),800)}catch(er){toast("That isn't a Buff'D backup file")}};r.readAsText(t.files[0]);return}
   if(t.id==='csv'&&t.files[0]){const r=new FileReader();r.onload=()=>{let msg;try{msg=importCSV(String(r.result))}catch(er){msg='Could not read that file.'}const el=$('#csvres');if(el)el.textContent=msg;chips();const sp=document.querySelector('#t-log .card:last-child');setTimeout(()=>{rLog();const el2=$('#csvres');if(el2)el2.textContent=msg},50)};r.readAsText(t.files[0])}
 });
 RK.injectCSS();
+// Mr. Buff tutorial: shows on a brand-new install; people who already set up the app never see it unless they replay it.
+initTutorial({show:t=>{if(tab!==t){tab=t;sel=null;if(t==='log'&&TV==='done')TV='home';render();scrollTo(0,0)}},done:st=>{S.tut=st;save()},badge:()=>RK.badgeSVG(5,{size:72,div:'II'})});
+if(S.p&&!S.tut){S.tut='done';save()}
 if(S.p&&S.p.h)render();else openOb(S.p,S.best);
+if(!S.p&&!S.tut)startTutorial('intro');
 initV();
 if('serviceWorker' in navigator&&!window.Capacitor&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))
   addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
