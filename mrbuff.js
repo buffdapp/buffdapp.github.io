@@ -98,7 +98,7 @@ export function initTutorial(h) { hooks = h; if (!document.getElementById('tutcs
 
 const INTRO = [
   { big: 1, pose: 'wave', line: "Yo! I'm Mr. Buff. Welcome to Buff'D. Give me 30 seconds and I'll show you how this works.", next: "Let's go" },
-  { pose: 'point', line: "First, tell me about you. Height, weight and age keep your ranks fair. Then add your best lifts if you know them. New to lifting? Just skip that part.", next: 'Got it', pause: 1 },
+  { pose: 'point', line: "First, tell me about you. Height, weight and age keep your ranks fair. Add your best lifts if you know them, then pick a split that fits your week.", next: 'Got it', pause: 1 },
 ];
 const TOUR = [
   { tab: 'me', target: '#t-me .stage', pose: 'point', line: "That's you. Spin it with your finger. Every time you beat your best on a lift, the muscles you worked get bigger." },

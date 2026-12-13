@@ -151,12 +151,21 @@ const EX=[
 {n:'Plank',al:['front plank','side plank'],hits:{abs:1},cue:'Body straight, squeeze your glutes and abs. Log seconds held as reps.'}])];
 
 const EXN=Object.fromEntries(EX.map(e=>[e.n,e]));
-const T=(n,days)=>({name:n,days:days.map(([dn,...ex])=>({name:dn,ex:ex.map(([e,s,r])=>({n:e,sets:s,reps:r}))}))});
+const T=(n,days,m={})=>({name:n,...m,days:days.map(([dn,...ex])=>({name:dn,ex:ex.map(([e,s,r])=>({n:e,sets:s,reps:r}))}))});
+// Proven splits. Structures follow the common splits in StrengthLog, Hevy and Gymshark guides (full body, upper/lower,
+// push pull legs, PPL + upper/lower, body part, Arnold, PHUL). Exercise picks are standard choices for each day.
+const PUSH=['Push',['Bench press',4,6],['Overhead press',3,8],['Incline dumbbell press',3,10],['Lateral raise',3,15],['Tricep pushdown',3,12]];
+const PULL=['Pull',['Deadlift',3,5],['Pull-up',3,8],['Barbell row',3,8],['Face pull',3,15],['Barbell curl',3,10]];
+const LEGS=['Legs',['Back squat',4,6],['Romanian deadlift',3,8],['Leg press',3,12],['Leg curl',3,12],['Calf raise',4,15]];
 const TEMPL=[
-T('Push Pull Legs',[['Push',['Bench press',4,6],['Overhead press',3,8],['Incline dumbbell press',3,10],['Lateral raise',3,15],['Tricep pushdown',3,12]],['Pull',['Deadlift',3,5],['Pull-up',3,8],['Barbell row',3,8],['Face pull',3,15],['Barbell curl',3,10]],['Legs',['Back squat',4,6],['Romanian deadlift',3,8],['Leg press',3,12],['Leg curl',3,12],['Calf raise',4,15]]]),
-T('Upper Lower',[['Upper A',['Bench press',4,6],['Barbell row',4,8],['Overhead press',3,8],['Lat pulldown',3,10],['Barbell curl',2,12],['Skull crusher',2,12]],['Lower A',['Back squat',4,6],['Romanian deadlift',3,8],['Walking lunge',3,10],['Calf raise',4,12]],['Upper B',['Incline dumbbell press',4,10],['Seated cable row',4,10],['Dumbbell shoulder press',3,10],['Pull-up',3,8],['Hammer curl',3,12],['Tricep pushdown',3,12]],['Lower B',['Deadlift',3,5],['Bulgarian split squat',3,10],['Leg curl',3,12],['Hanging leg raise',3,12]]]),
-T('Bro split',[['Chest',['Bench press',4,8],['Incline dumbbell press',3,10],['Cable fly',3,12],['Dips',3,10]],['Back',['Deadlift',3,5],['Pull-up',4,8],['Barbell row',3,10],['Lat pulldown',3,12]],['Shoulders',['Overhead press',4,8],['Lateral raise',4,15],['Face pull',3,15],['Shrug',3,12]],['Arms',['Barbell curl',4,10],['Skull crusher',4,10],['Hammer curl',3,12],['Tricep pushdown',3,12]],['Legs',['Back squat',4,8],['Leg press',3,12],['Romanian deadlift',3,10],['Leg extension',3,15],['Calf raise',4,15]]]),
-T('Full body 3x',[['Full body A',['Back squat',3,5],['Bench press',3,5],['Barbell row',3,8],['Cable crunch',3,12]],['Full body B',['Deadlift',3,5],['Overhead press',3,8],['Pull-up',3,8],['Walking lunge',2,12]]])];
+T('Push Pull Legs',[PUSH,PULL,LEGS],{per:3,lvl:'Beginner to intermediate',blurb:'Push muscles, pull muscles, then legs. Run it once a week (3 days) or twice (6 days).'}),
+T('Full body',[['Full body A',['Back squat',3,5],['Bench press',3,5],['Barbell row',3,8],['Lateral raise',2,15],['Plank',3,30]],['Full body B',['Deadlift',3,5],['Overhead press',3,8],['Pull-up',3,8],['Walking lunge',2,12],['Cable crunch',3,12]],['Full body C',['Leg press',3,10],['Incline dumbbell press',3,10],['Seated cable row',3,10],['Romanian deadlift',3,8],['Dumbbell curl',2,12],['Tricep pushdown',2,12]]],{per:3,lvl:'Beginner',blurb:'Your whole body every session. The best place to start, and great when you only have 3 days.'}),
+T('Upper Lower',[['Upper A',['Bench press',4,6],['Barbell row',4,8],['Overhead press',3,8],['Lat pulldown',3,10],['Barbell curl',2,12],['Skull crusher',2,12]],['Lower A',['Back squat',4,6],['Romanian deadlift',3,8],['Walking lunge',3,10],['Calf raise',4,12]],['Upper B',['Incline dumbbell press',4,10],['Seated cable row',4,10],['Dumbbell shoulder press',3,10],['Pull-up',3,8],['Hammer curl',3,12],['Tricep pushdown',3,12]],['Lower B',['Deadlift',3,5],['Bulgarian split squat',3,10],['Leg curl',3,12],['Hanging leg raise',3,12]]],{per:4,lvl:'Beginner to intermediate',blurb:'Upper body one day, lower body the next. Every muscle twice a week in 4 days.'}),
+T('PHUL',[['Upper power',['Bench press',4,5],['Barbell row',4,5],['Overhead press',3,6],['Lat pulldown',3,8],['Barbell curl',2,8],['Skull crusher',2,8]],['Lower power',['Back squat',4,5],['Deadlift',3,5],['Leg press',3,10],['Leg curl',3,8],['Calf raise',4,8]],['Upper size',['Incline dumbbell press',4,10],['Cable fly',3,12],['Seated cable row',4,10],['Lateral raise',3,15],['Incline dumbbell curl',3,12],['Overhead tricep extension',3,12]],['Lower size',['Front squat',4,10],['Romanian deadlift',3,10],['Walking lunge',3,12],['Leg extension',3,15],['Seated leg curl',3,15],['Seated calf raise',4,15]]],{per:4,lvl:'Intermediate',blurb:'Power Hypertrophy Upper Lower: 2 heavy strength days and 2 muscle building days.'}),
+T('Push Pull Legs Upper Lower',[PUSH,PULL,LEGS,['Upper',['Incline bench press',4,8],['Chest-supported row',4,10],['Dumbbell shoulder press',3,10],['Lat pulldown',3,10],['Hammer curl',3,12],['Overhead tricep extension',3,12]],['Lower',['Deadlift',3,5],['Hack squat',3,10],['Hip thrust',3,10],['Seated leg curl',3,12],['Seated calf raise',4,15]]],{per:5,lvl:'Intermediate',blurb:'Push, pull, legs, then upper and lower. Every muscle about twice a week in 5 days.'}),
+T('Bro split',[['Chest',['Bench press',4,8],['Incline dumbbell press',3,10],['Cable fly',3,12],['Dips',3,10]],['Back',['Deadlift',3,5],['Pull-up',4,8],['Barbell row',3,10],['Lat pulldown',3,12]],['Shoulders',['Overhead press',4,8],['Lateral raise',4,15],['Face pull',3,15],['Shrug',3,12]],['Arms',['Barbell curl',4,10],['Skull crusher',4,10],['Hammer curl',3,12],['Tricep pushdown',3,12]],['Legs',['Back squat',4,8],['Leg press',3,12],['Romanian deadlift',3,10],['Leg extension',3,15],['Calf raise',4,15]]],{per:5,lvl:'Intermediate',blurb:'One body part a day: chest, back, shoulders, arms, legs. Lots of volume per muscle.'}),
+T('Push Pull Legs x2',[['Push A',...PUSH.slice(1)],['Pull A',...PULL.slice(1)],['Legs A',...LEGS.slice(1)],['Push B',['Incline bench press',4,8],['Dumbbell shoulder press',3,10],['Cable fly',3,12],['Lateral raise',4,15],['Overhead tricep extension',3,12]],['Pull B',['Barbell row',4,6],['Lat pulldown',3,10],['Chest-supported row',3,10],['Rear delt fly',3,15],['Hammer curl',3,12]],['Legs B',['Hack squat',4,10],['Hip thrust',3,10],['Seated leg curl',3,12],['Leg extension',3,15],['Seated calf raise',4,15]]],{per:6,lvl:'Intermediate to advanced',blurb:'Push Pull Legs twice a week with different exercises each time. 6 days.'}),
+T('Arnold split',[['Chest and back',['Bench press',4,8],['Pull-up',4,8],['Incline dumbbell press',3,10],['Barbell row',3,10],['Dumbbell fly',3,12],['Dumbbell pullover',3,12]],['Shoulders and arms',['Overhead press',4,8],['Lateral raise',4,12],['Barbell curl',4,10],['Skull crusher',4,10],['Hammer curl',3,12],['Tricep pushdown',3,12]],['Legs',['Back squat',4,8],['Romanian deadlift',3,10],['Leg press',3,12],['Leg curl',3,12],['Calf raise',4,15],['Hanging leg raise',3,12]]],{per:6,lvl:'Advanced',blurb:'The classic bodybuilder split: chest and back, shoulders and arms, legs. Run it twice a week.'})];
 const FR=[{n:'Marcus',h:71,age:24,sex:'m',bw:185,best:{bench:245,squat:315,dead:405,ohp:150,row:205,curl:115},streak:12},{n:'Priya',h:64,age:22,sex:'f',bw:135,best:{bench:115,squat:185,dead:225,ohp:75,row:95,curl:55},streak:21},{n:'Jake',h:70,age:20,sex:'m',bw:170,best:{bench:155,squat:205,dead:255,ohp:95,row:135,curl:75},streak:3},{n:'Dev',h:73,age:27,sex:'m',bw:210,best:{bench:315,squat:405,dead:495,ohp:185,row:245,curl:135},streak:40},{n:'Ava',h:66,age:23,sex:'f',bw:145,best:{bench:95,squat:155,dead:205,ohp:65,row:85,curl:45},streak:6}];
 const PUB=[{n:'quadgod',h:70,age:28,sex:'m',bw:200,best:{bench:275,squat:500,dead:545,ohp:165,row:225,curl:115},streak:88},{n:'ironhannah',h:67,age:26,sex:'f',bw:150,best:{bench:165,squat:275,dead:340,ohp:105,row:140,curl:70},streak:64},{n:'mike.lifts',h:68,age:21,sex:'m',bw:160,best:{bench:185,squat:255,dead:315,ohp:115,row:155,curl:85},streak:9}];
 const SAMPLE={name:'Sayam',sex:'m',bw:165,h:69,age:20,best:{bench:185,squat:225,dead:275,ohp:105,row:155,curl:85}};
@@ -511,11 +520,11 @@ function rManage(el){
   el.innerHTML=`<div class="setbar"><button id="mback">‹ Back</button><h2>Manage splits</h2><span></span></div>
   <div class="card">${S.splits.map(s=>`<div class="sl"><div><b>${esc(s.name)}</b><br><span class="note">${s.days.length} days${s.id===S.cur?' · Active':''}</span></div><div class="row">${s.id===S.cur?'':`<button class="btn alt sm" data-use="${s.id}">Use</button>`}<button class="btn alt sm" data-editsplit="${s.id}">Edit</button><button class="btn alt sm" data-sharesplit="${s.id}">Share</button></div></div>`).join('')}</div>
   <div class="card tools" style="padding:4px 16px">
-  <details ${pasteDraft?'open':''}><summary><b>Paste a split</b><small>From Notes or a text. Buff'D sets it up, you check it.</small></summary>
+  <details ${pasteDraft||openPaste?'open':''}><summary><b>Paste a split</b><small>From Notes or a text. Buff'D sets it up, you check it.</small></summary>
   <textarea id="paste" rows="6" placeholder="Push&#10;Bench 4x6&#10;Incline DB press 3x10&#10;Lateral raises 3x15&#10;&#10;Pull&#10;Deadlift 3x5&#10;Pull ups 3x8">${esc(pasteDraft)}</textarea>
   <button class="btn" id="aisplit" style="width:100%;margin-top:8px">Format my split</button><p class="note" id="aimsg"></p></details>
-  <details><summary><b>Add a proven split</b><small>Push Pull Legs, Upper Lower, Bro split, Full body</small></summary>
-  <div class="row"><select id="tpl" style="flex:1">${TEMPL.map((t,i)=>`<option value="${i}">${esc(t.name)} (${t.days.length} days)</option>`).join('')}</select><button class="btn sm" id="addtpl">Add</button></div></details>
+  <details><summary><b>Add a proven split</b><small>Full body, Upper Lower, PHUL, Arnold split and more</small></summary>
+  <div class="spl" style="margin-top:0">${splitCards(null,0,'addtpl')}</div></details>
   <button class="tool" id="newsplit"><b>Build my own</b><small>Pick every day and exercise yourself</small></button>
   <details><summary><b>Import a friend's split</b><small>Paste the share code they sent you</small></summary>
   <textarea id="code" placeholder="BUFFD-..."></textarea><button class="btn alt sm" id="importcode" style="margin-top:6px">Import split</button></details>
@@ -536,24 +545,6 @@ function rLog(){
   if(TV==='done'&&lastDone)return rDone(el);
   if(TV==='manage')return rManage(el);
   TV='home';return rTrain(el);
-  const sp=curSplit(),di=clamp(S.dayI[sp.id]||0,0,sp.days.length-1),d=sp.days[di];
-  const hits=sumHits(d.ex);
-  el.innerHTML=`<div class="stage mid"><div class="v3" id="v-log"></div>${keyHTML('hl')}<div class="ov tl"><div class="lbl">Up next</div><div class="big" style="color:#fff">${esc(d.name)}</div></div>${CTL()}</div>
-  <div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(sp.name)}</h2><button class="btn alt sm" data-editsplit="${sp.id}">Edit</button></div>
-  <div class="days" style="margin-top:10px">${sp.days.map((x,i)=>`<button data-day="${i}" class="${i===di?'on':''}">${esc(x.name)}</button>`).join('')}</div>
-  <ul class="plan">${d.ex.map(x=>{const ls=lastSets(x.n);return`<li><span>${esc(x.n)}${ls?`<br><span class="note">Last: ${ls.map(s=>s.w+'x'+s.r).slice(0,3).join(', ')}</span>`:''}</span><span>${x.sets} x ${x.reps}</span></li>`}).join('')||'<li><span class="note">No exercises yet. Tap Edit to add some.</span></li>'}</ul>
-  <div class="row" style="margin-top:14px"><button class="btn" id="start" style="flex:1">Start ${esc(d.name)}</button><button class="btn alt" id="empty">Empty workout</button></div></div>
-  <div class="card"><h2>Paste your split</h2><p class="note">Copy your split from Notes or anywhere else and paste it here. Buff'D turns it into a split, then you check it and fix anything before it's saved.</p>
-  <textarea id="paste" rows="6" placeholder="Push&#10;Bench 4x6&#10;Incline DB press 3x10&#10;Lateral raises 3x15&#10;&#10;Pull&#10;Deadlift 3x5&#10;Pull ups 3x8">${esc(pasteDraft)}</textarea>
-  <button class="btn" id="aisplit" style="width:100%;margin-top:8px">Format my split</button><p class="note" id="aimsg"></p></div>
-  <div class="card"><h2>Your splits</h2>${S.splits.map(s=>`<div class="sl"><div><b>${esc(s.name)}</b><br><span class="note">${s.days.length} days · ${s.days.map(x=>esc(x.name)).join(' / ')}</span></div><div class="row">${s.id===S.cur?'<span class="note">Active</span>':`<button class="btn alt sm" data-use="${s.id}">Use</button>`}<button class="btn alt sm" data-sharesplit="${s.id}">Share</button></div></div>`).join('')}
-  <label class="f" for="tpl">Add a proven split</label><div class="row"><select id="tpl" style="flex:1">${TEMPL.map((t,i)=>`<option value="${i}">${esc(t.name)} (${t.days.length} days)</option>`).join('')}</select><button class="btn sm" id="addtpl">Add</button></div>
-  <div class="row" style="margin-top:10px"><button class="btn alt" id="newsplit" style="flex:1">Build my own split</button></div>
-  <label class="f" for="code">Import a friend's split (paste their share code)</label><textarea id="code" placeholder="BUFFD-..."></textarea><button class="btn alt sm" id="importcode" style="margin-top:6px">Import split</button></div>
-  <div class="card"><h2>Import your history</h2><p class="note">Bring your old workouts over from Strong or Hevy: export a CSV in that app's settings, then pick the file here. Your bests, history and avatar update from it.</p><input type="file" id="csv" accept=".csv,text/csv" style="padding:10px"><p class="note" id="csvres"></p></div>
-  <div class="card"><h2>History</h2>${S.sessions.length?`<ul class="plan hist">${S.sessions.slice(-12).reverse().map(s=>`<li><span><b>${esc(s.day)}</b><br><span class="note">${fmtD(s.t)} · ${s.items.reduce((a,x)=>a+x.sets.length,0)} sets</span></span><span>${Math.round(s.items.reduce((a,x)=>a+x.sets.reduce((b,y)=>b+y.w*y.r,0),0)).toLocaleString()} lb</span></li>`).join('')}</ul>`:'<p class="note">No workouts yet. Start one above.</p>'}</div>`;
-  V.onPick=null;
-  mountV($('#v-log'),[{p:S.p,o:{mode:'hl',hl:hits}}]);face(backHeavy(hits));
 }
 function startLive(d,name){
   S.live={t:Date.now(),split:curSplit().name,day:name,dayI:d?S.dayI[curSplit().id]||0:null,items:(d?d.ex:[]).map(x=>{const ls=lastSets(x.n);return{n:x.n,target:x.sets+' x '+x.reps,sets:Array.from({length:x.sets},(_,i)=>({w:ls?(ls[Math.min(i,ls.length-1)].w):'',r:'',ph:x.reps,done:0}))}}),rest:0};
@@ -719,7 +710,12 @@ function rSquad(){
   if(V.ok)list.forEach((x,i)=>thumb(x).then(u=>{const im=document.querySelector(`img[data-ti="${i}"]`);if(im&&u)im.src=u}));
 }
 function render(){chips();$('#tabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));['me','log','prog','set','squad'].forEach(t=>$('#t-'+t).hidden=t!==tab);({me:rMe,log:rLog,prog:rProg,set:rSet,squad:rSquad})[tab]()}
-/* ----- Setup: step 1 about you, step 2 optional best lifts or experience ----- */
+/* ----- Split cards: used in setup and in Manage splits ----- */
+const fitsDays=(t,d)=>!!d&&(t.per===d||(t.name==='Push Pull Legs'&&d===6));
+function splitCards(pick,days,act){
+  return TEMPL.map((t,i)=>({t,i})).sort((a,b)=>fitsDays(b.t,days)-fitsDays(a.t,days)).map(({t,i})=>`<button type="button" class="spc ${pick===i?'on':''}" data-${act}="${i}"><span class="spt"><b>${esc(t.name)}</b><span class="tag">${t.per} days a week</span>${fitsDays(t,days)?'<span class="tag fit">Fits your week</span>':''}</span><small>${t.blurb}</small><small class="note">${t.lvl} · ${t.days.map(d=>esc(d.name)).join(' / ')}</small></button>`).join('')}
+let openPaste=false;
+/* ----- Setup: step 1 about you, step 2 optional best lifts or experience, step 3 pick a split ----- */
 const OBL=['bench','squat','dead','ohp'],OBX=['row','curl'];
 let OB=null;
 function openOb(p,B,edit){B=B||(p&&p.self?S.best:{});
@@ -733,7 +729,7 @@ function obRead(){const v=id=>{const e=$('#'+id);return e?e.value:null};
 function rOb(){const o=OB,el=$('#ob-in');
   const liftRow=l=>`<div class="lr"><span>${l.n}</span><input id="w-${l.k}" type="number" inputmode="decimal" placeholder="${U()}" aria-label="${l.n} weight" value="${o.L[l.k]?toU(o.L[l.k].w):''}"><input id="r-${l.k}" type="number" inputmode="numeric" placeholder="reps" aria-label="${l.n} reps" value="${o.L[l.k]?o.L[l.k].r:''}"></div>`;
   if(o.step===1)el.innerHTML=`<h2>${o.edit?'Your stats':'Get Buff\'D'}</h2>
-  <div class="steps"><i class="on"></i><i></i></div><p class="note" style="margin:0">Step 1 of 2 · About you</p>
+  <div class="steps"><i class="on"></i><i></i>${o.edit?'':'<i></i>'}</div><p class="note" style="margin:0">Step 1 of ${o.edit?2:3} · About you</p>
   <label class="f" for="o-name">Name</label><input id="o-name" maxlength="20" placeholder="What the squad calls you" value="${esc(o.name)}">
   <label class="f">Body</label><div class="sx" id="o-sex"><button type="button" data-s="m" class="${o.sex==='m'?'on':''}">Man</button><button type="button" data-s="f" class="${o.sex==='f'?'on':''}">Woman</button></div>
   <label class="f">Height</label><div class="g2"><input id="o-ft" type="number" inputmode="numeric" placeholder="5 ft" aria-label="Height feet" value="${o.ft}"><input id="o-in" type="number" inputmode="numeric" placeholder="9 in" aria-label="Height inches" value="${o.inch}"></div>
@@ -744,8 +740,16 @@ function rOb(){const o=OB,el=$('#ob-in');
   <button class="btn" id="o-next" style="width:100%">Next</button>
   ${o.edit?'<button class="btn alt" id="o-cancel" style="width:100%;margin-top:8px">Cancel</button>':`<p class="note" style="margin-top:18px">Moving from another phone? <label class="link">Restore a backup<input type="file" id="restore" accept="application/json,.json" hidden></label></p>
   <p class="note"><button class="link" id="o-sample" style="font-weight:600;color:var(--mute)">Fill in sample numbers</button></p>`}`;
+  else if(o.step===3)el.innerHTML=`<h2>Pick your split</h2>
+  <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div><p class="note" style="margin:0">Step 3 of 3 · Your weekly plan</p>
+  <label class="f" style="margin-top:14px">How many days a week can you train?</label>
+  <div class="expb" style="grid-template-columns:repeat(4,1fr)">${[3,4,5,6].map(d=>`<button type="button" data-obd="${d}" class="${o.dpw===d?'on':''}">${d}</button>`).join('')}</div>
+  <p class="note" style="margin:10px 0 0">Not sure? Full body is the best place to start. You can switch any time in Train.</p>
+  <div class="spl">${splitCards(o.split,o.dpw,'obs')}<button type="button" class="spc ${o.split==='paste'?'on':''}" data-obs="paste"><b>Paste my own split</b><small>Have one in your Notes app? You'll paste it right after this.</small></button></div>
+  <button class="btn" id="o-go" style="width:100%;margin-top:16px">Build my body</button>
+  <button class="btn alt" id="o-back" style="width:100%;margin-top:8px">Back</button>`;
   else el.innerHTML=`<h2>${o.edit?'Your best lifts':'Know your best lifts?'}</h2>
-  <div class="steps"><i class="on"></i><i class="on"></i></div><p class="note" style="margin:0">Step 2 of 2 · Optional</p>
+  <div class="steps"><i class="on"></i><i class="on"></i>${o.edit?'':'<i></i>'}</div><p class="note" style="margin:0">Step 2 of ${o.edit?2:3} · Optional</p>
   <p style="margin:12px 0 4px">${o.edit?'Your heaviest set for each lift. Clear a box if you don\'t do it.':'Add them and your body starts at your real size. New to lifting? Skip it and your body grows as you log.'}</p>
   <div class="lr note" style="margin-top:12px"><span></span><span>Weight (${U()})</span><span>Reps</span></div>
   ${LIFTS.filter(l=>OBL.includes(l.k)).map(liftRow).join('')}
@@ -753,7 +757,7 @@ function rOb(){const o=OB,el=$('#ob-in');
   <label class="f" style="margin-top:16px">No numbers handy? How long have you been lifting?</label>
   <div class="expb">${['Never','Under a year','1 to 3 years','3+ years'].map((n,i)=>`<button type="button" data-exp="${i}" class="${o.exp===i?'on':''}">${n}</button>`).join('')}</div>
   <p class="note" style="margin-top:6px">We use this for any muscle you haven't logged yet. Real lifts replace it as you train.</p>
-  <button class="btn" id="o-go" style="width:100%;margin-top:14px">${o.edit?'Save':'Build my body'}</button>
+  <button class="btn" id="${o.edit?'o-go':'o-next2'}" style="width:100%;margin-top:14px">${o.edit?'Save':'Next'}</button>
   ${o.edit?'':'<button class="btn alt" id="o-skip" style="width:100%;margin-top:8px">Skip, I\'ll just start lifting</button>'}
   <button class="btn alt" id="o-back" style="width:100%;margin-top:8px">Back</button>`;
 }
@@ -765,9 +769,11 @@ function obFinish(useLifts){obRead();const o=OB,now=Date.now(),old=S.p;
   const bw=Math.round(o.bw*10)/10;
   S.p={name:String(o.name||'').trim()||'You',sex:o.sex,bw,h:(+o.ft||0)*12+(+o.inch||0),age:+o.age,bf:old&&old.bf||0,exp:o.exp==null?(old&&old.exp)||0:o.exp,t0:old&&old.t0||now,self:1};
   if(!old||old.bw!==bw)logWeight(bw);
+  if(!o.edit&&typeof o.split==='number'){const sp={...clone(TEMPL[o.split]),id:uid()};if(S.splits.length===1&&!S.sessions.length)S.splits=[sp];else S.splits.push(sp);S.cur=sp.id;S.dayI[sp.id]=0}
+  const paste=!o.edit&&o.split==='paste';
   save();$('#ob').hidden=true;const wasEdit=o.edit;OB=null;
   if(V.cache)Object.keys(V.cache).forEach(k=>{if(k.startsWith(S.p.name+'|'))delete V.cache[k]});
-  if(wasEdit){tab='set';render();toast('Stats saved. Body and ranks updated.')}else{tab='me';render()}
+  if(wasEdit){tab='set';render();toast('Stats saved. Body and ranks updated.')}else if(paste){tab='log';TV='manage';openPaste=true;render();toast('Paste your split below')}else{tab='me';render()}
   if(S.tut==='pending')setTimeout(()=>startTutorial('tour'),500);
 }
 
@@ -780,10 +786,14 @@ document.addEventListener('click',e=>{
   if(b=c('#o-sex [data-s]')){OB.sex=b.dataset.s;obRead();rOb();return}
   if(b=c('[data-ou]')){obRead();S.units=b.dataset.ou;RK.setUnit(S.units);save();rOb();return}
   if(c('#o-next')){obNext();return}
-  if(c('#o-back')){obRead();OB.step=1;rOb();return}
+  if(c('#o-back')){obRead();OB.step=Math.max(1,OB.step-1);rOb();return}
   if(b=c('[data-exp]')){obRead();OB.exp=OB.exp===+b.dataset.exp?null:+b.dataset.exp;rOb();return}
-  if(c('#o-go')){obFinish(true);return}
-  if(c('#o-skip')){obFinish(false);return}
+  if(c('#o-go')){obFinish(OB.edit?true:OB.useLifts);return}
+  if(c('#o-next2')){obRead();OB.useLifts=true;OB.step=3;rOb();$('#ob').scrollTop=0;return}
+  if(c('#o-skip')){obRead();OB.useLifts=false;OB.step=3;rOb();$('#ob').scrollTop=0;return}
+  if(b=c('[data-obd]')){OB.dpw=+b.dataset.obd;rOb();return}
+  if(b=c('[data-obs]')){OB.split=b.dataset.obs==='paste'?'paste':+b.dataset.obs;rOb();return}
+  if(b=c('[data-addtpl]')){const sp={...clone(TEMPL[+b.dataset.addtpl]),id:uid()};S.splits.push(sp);S.cur=sp.id;S.dayI[sp.id]=0;save();TV='home';rLog();scrollTo(0,0);toast(sp.name+' added and active');return}
   if(c('#o-cancel')){$('#ob').hidden=true;OB=null;return}
   if(c('#o-sample')){OB.name=SAMPLE.name;OB.sex=SAMPLE.sex;OB.ft=Math.floor(SAMPLE.h/12);OB.inch=SAMPLE.h%12;OB.bw=SAMPLE.bw;OB.age=SAMPLE.age;OB.exp=2;LIFTS.forEach(l=>OB.L[l.k]={w:SAMPLE.best[l.k],r:1});OB.err='';rOb();return}
   // header and settings
@@ -801,7 +811,7 @@ document.addEventListener('click',e=>{
   if(c('#howlink')){$('#howranks').scrollIntoView({behavior:'smooth'});return}
   // train
   if(c('#manage')){TV='manage';rLog();scrollTo(0,0);return}
-  if(c('#mback')){TV='home';rLog();scrollTo(0,0);return}
+  if(c('#mback')){TV='home';openPaste=false;rLog();scrollTo(0,0);return}
   if(c('#edit')){openOb(S.p,S.best,true);return}
   if(c('#replay')){startTutorial('replay');return}
   if(c('#backup')){const blob=new Blob([JSON.stringify({app:'buffd',v:1,at:new Date().toISOString(),data:S})],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');
