@@ -71,7 +71,7 @@ const CSS = `
 #tut .dim{position:absolute;inset:0;background:#000a}
 #tut .spot{position:absolute;border-radius:16px;box-shadow:0 0 0 9999px #000a,0 0 0 3px #ffcf3f;transition:all .35s ease;pointer-events:none;animation:spot 1.6s ease-in-out infinite}
 @keyframes spot{50%{box-shadow:0 0 0 9999px #000a,0 0 0 7px #ffcf3f88}}
-#tut .skip{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;text-align:right;color:#fff}
+#tut .skip{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;text-align:left;color:#fff}
 #tut .skip button{min-height:40px;border-radius:99px;border:1px solid #fff6;background:#0008;color:#fff;font-weight:800;font-size:14px;padding:0 14px}
 #tut .skip small{display:block;font-size:12px;opacity:.8;margin-top:4px}
 #tut .box{position:absolute;left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));max-width:460px;margin:0 auto;display:grid;grid-template-columns:118px minmax(0,1fr);align-items:end;gap:4px}
@@ -98,16 +98,18 @@ export function initTutorial(h) { hooks = h; if (!document.getElementById('tutcs
 
 const INTRO = [
   { big: 1, pose: 'wave', line: "Yo! I'm Mr. Buff. Welcome to Buff'D. Give me 30 seconds and I'll show you how this works.", next: "Let's go" },
-  { pose: 'point', line: "First, tell me about you. Your height, weight and age keep your ranks fair. Your best lifts decide where your muscles start. Don't know a number? Leave it blank.", next: 'Got it', pause: 1 },
+  { pose: 'point', line: "First, tell me about you. Height, weight and age keep your ranks fair. Then add your best lifts if you know them. New to lifting? Just skip that part.", next: 'Got it', pause: 1 },
 ];
 const TOUR = [
   { tab: 'me', target: '#t-me .stage', pose: 'point', line: "That's you. Spin it with your finger. Every time you beat your best on a lift, the muscles you worked get bigger." },
-  { tab: 'me', target: '#t-me .stage .ov.tl', pad: 8, pose: 'flex', line: "Every lift gets its own rank, from Sprout all the way up to Apex. Your overall rank lives right here." },
-  { tab: 'log', target: '#tabs [data-t=log]', pose: 'point', line: "This is where you lift. Pick your split, hit Start and check off your sets. Got a split in your Notes app? Paste it in and I'll set it up for you." },
-  { tab: 'log', pose: 'thumbs', badge: 1, line: 'Beat your best and you get a rank card. Screenshot it and flex on the group chat.' },
-  { tab: 'squad', target: '#tabs [data-t=squad]', pose: 'point', line: 'This is a placeholder. The real leaderboard is coming soon.' },
-  { tab: 'rec', target: '#tabs [data-t=rec]', pose: 'point', line: "This shows what's still sore, so you don't hit the same muscle two days in a row." },
-  { tab: 'me', pose: 'flex', line: "Your stuff saves on this phone, so hit Back up on the Me tab every now and then. That's it. Now go lift something heavy. I'm watching.", next: "Let's go" },
+  { tab: 'me', target: '#t-me .stage .ov.tl', pad: 8, pose: 'flex', line: "This is your rank, from Sprout all the way up to Apex. Tap any muscle to see its own rank." },
+  { tab: 'me', target: '#t-me .tog', pad: 6, pose: 'point', line: "Flip to Sore to see what's still recovering. I'll even pick the best day to train." },
+  { tab: 'me', target: '#t-me .startc', pad: 4, pose: 'point', line: 'Hit this to start your next workout. Check off your sets as you go.' },
+  { tab: 'me', pose: 'thumbs', badge: 1, line: 'Beat your best and you get a rank card. Screenshot it and flex on the group chat.' },
+  { tab: 'log', target: '#tabs [data-t=log]', pose: 'point', line: "Your split lives in Train. Got one in your Notes app? Tap Manage splits and paste it in. I'll set it up for you." },
+  { tab: 'prog', target: '#tabs [data-t=prog]', pose: 'point', line: 'Progress shows your body then vs now, a chart for every lift, and all your ranks.' },
+  { tab: 'me', target: '#gear', pad: 6, pose: 'point', line: 'Settings are up here: kg or lb, your stats and backups. Your stuff saves on this phone, so back it up now and then.' },
+  { tab: 'me', pose: 'flex', line: "That's it. Now go lift something heavy. I'm watching.", next: "Let's go" },
 ];
 // mode: 'intro' (first open, before setup), 'tour' (after setup), 'replay' (welcome then tour)
 export function startTutorial(mode) {

@@ -235,7 +235,11 @@ export function overall(bests, p) {
   const L = Ls.reduce((a, b) => a + b, 0) / Ls.length;
   return { L, t: tierOf(L), count: Ls.length };
 }
-export const setText = (r) => r.bw ? `BW${r.set.w ? ' + ' + r.set.w : ''} x ${r.set.r}` : `${r.set.w} lb x ${r.set.r}`;
+// Weights are stored in lb. The app picks lb or kg for display.
+let UN = 'lb';
+export function setUnit(u) { UN = u === 'kg' ? 'kg' : 'lb'; }
+export const fw = lb => UN === 'kg' ? `${Math.round(lb * .45359237 * 2) / 2} kg` : `${Math.round(lb * 10) / 10} lb`;
+export const setText = (r) => r.bw ? `BW${r.set.w ? ' + ' + fw(r.set.w) : ''} x ${r.set.r}` : `${fw(r.set.w)} x ${r.set.r}`;
 
 /* ---------- original hexagon badges ---------- */
 let bid = 0;
@@ -280,10 +284,11 @@ export function badgeSVG(i, o = {}) {
 }
 
 // Segmented progress bar: one segment per division of the current tier.
-export function segBar(t, toNext, unit = 'lb') {
+export function segBar(t, toNext) {
   const segs = [0, 1, 2].map(k => `<i><b style="width:${k < t.d ? 100 : k === t.d ? Math.round(t.prog * 100) : 0}%;background:${TIERS[t.i].c}"></b></i>`).join('');
-  const label = t.next == null ? `${t.gp.toLocaleString()} GP` : `${Math.ceil(toNext)} ${unit} more to ${t.nextName}`;
-  return `<div class="seg3">${segs}</div><div class="seg3l"><span>${t.name} ${t.div}${t.i === 8 ? ` · ${t.gp.toLocaleString()} GP` : ''}</span><span>${label}</span></div>`;
+  const more = UN === 'kg' ? `${Math.max(1, Math.ceil(toNext * .45359237))} kg` : `${Math.max(1, Math.ceil(toNext))} lb`;
+  const label = t.next == null ? 'Top rank' : `${more} more to ${t.nextName}`;
+  return `<div class="seg3">${segs}</div><div class="seg3l"><span>${t.name} ${t.div}</span><span>${label}</span></div>`;
 }
 
 /* ---------- rank reveal ---------- */
@@ -344,7 +349,7 @@ function next() {
     <div class="bdg">${badgeSVG(t.i, { size: 170, div: t.div })}</div>
     <div class="tn">${T.n} ${t.div}</div>
     <div class="lift">${r.ex} · ${setText(r)}</div>
-    <div class="sub">Est. 1RM ${Math.round(r.e1)} lb · ${r.ratio.toFixed(2)}x bodyweight${prev ? ` · was ${prev.t.name} ${prev.t.div}` : ''}</div>
+    <div class="sub">Est. 1-rep max ${fw(Math.round(r.e1))} · ${r.ratio.toFixed(2)}x bodyweight${prev ? ` · was ${prev.t.name} ${prev.t.div}` : ''}</div>
     <div class="rvbar">${segBar(t, r.toNext)}</div>
     ${r.q === 'placeholder' ? '<div class="sub" style="margin-top:6px">Early standard for this lift, may change.</div>' : ''}
   </div></div>
@@ -388,7 +393,7 @@ export async function shareImage(r, who) {
   x.font = '170px Anton, Impact, sans-serif'; x.fillText(`${T.n} ${r.t.div}`, 540, 1280);
   x.font = '800 64px Archivo, sans-serif'; x.fillText(`${r.ex}`, 540, 1400);
   x.font = '800 80px Archivo, sans-serif'; x.fillText(setText(r), 540, 1500);
-  x.font = '400 42px Archivo, sans-serif'; x.globalAlpha = .85; x.fillText(`Est. 1RM ${Math.round(r.e1)} lb · ${r.ratio.toFixed(2)}x bodyweight`, 540, 1580);
+  x.font = '400 42px Archivo, sans-serif'; x.globalAlpha = .85; x.fillText(`Est. 1-rep max ${fw(Math.round(r.e1))} · ${r.ratio.toFixed(2)}x bodyweight`, 540, 1580);
   x.globalAlpha = 1; x.font = '800 40px Archivo, sans-serif'; x.fillText('Get ranked on Buff\'D', 540, 1800);
   return c.toDataURL('image/png');
 }

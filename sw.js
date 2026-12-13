@@ -1,5 +1,5 @@
 // Buff'D offline cache. Bump VERSION whenever you change any file so phones pick up the update.
-const VERSION = 'buffd-v5';
+const VERSION = 'buffd-v6';
 const CORE = [
   './', './index.html', './app.js', './ranks.js', './mrbuff.js', './body.js', './manifest.webmanifest',
   './three.module.min.js', './GLTFLoader.js', './BufferGeometryUtils.js', './meshopt_decoder.module.js', './RoomEnvironment.js',
