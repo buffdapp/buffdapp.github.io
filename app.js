@@ -4,6 +4,7 @@ import { GLTFLoader } from './GLTFLoader.js';
 import { MeshoptDecoder } from './meshopt_decoder.module.js';
 import { RoomEnvironment } from './RoomEnvironment.js';
 import * as RK from './ranks.js';
+import { rigModel, smoothThighs, deform, bodyUniforms, bodyTargets, applyTargets, lerpTargets } from './body.js';
 import { initTutorial, startTutorial } from './mrbuff.js';
 
 const $=s=>document.querySelector(s),K='buffd-proto-v2';
@@ -245,7 +246,9 @@ function mannequin(gl){
   let sk=null;root.traverse(o=>{if(o.isMesh&&/^skin/.test(o.name))sk=o});if(!sk||!md||!hl||!hr||!fl||!fr)return;
   const g=sk.geometry,pos=g.attributes.position,M=sk.matrixWorld,v=new THREE.Vector3(),n=pos.count,keep=new Uint8Array(n);
   const neck=md.min.y-.006,wristY=Math.max(hl.max.y,hr.max.y)+.004,handX=Math.min(hl.min.x,-hr.max.x)-.012,ankle=Math.max(fl.max.y,fr.max.y)+.004;
-  for(let k=0;k<n;k++){v.fromBufferAttribute(pos,k).applyMatrix4(M);keep[k]=(v.y>neck||(v.y<wristY&&Math.abs(v.x)>handX)||v.y<ankle)?1:0}
+  // Hand skin is kept only inside the hand bones' box (plus a margin), which drops stray skin bits on the female thighs and knees.
+  const hbl=hl.clone().expandByScalar(.03),hbr=hr.clone().expandByScalar(.03);
+  for(let k=0;k<n;k++){v.fromBufferAttribute(pos,k).applyMatrix4(M);keep[k]=(v.y>neck||(v.y<wristY&&Math.abs(v.x)>handX&&(hbl.containsPoint(v)||hbr.containsPoint(v)))||v.y<ankle)?1:0}
   const src=g.index?g.index.array:Array.from({length:n},(_,k)=>k),out=[];
   for(let k=0;k<src.length;k+=3){const a=src[k],b=src[k+1],c=src[k+2];if(keep[a]&&keep[b]&&keep[c])out.push(a,b,c)}
   const yv=k=>{v.fromBufferAttribute(pos,k).applyMatrix4(M);return v.y},isHead=t=>yv(out[t])>neck&&yv(out[t+1])>neck&&yv(out[t+2])>neck;
@@ -265,28 +268,30 @@ function lightUp(scene,rend){
 }
 function makeInst(p){
   const src=V.gl[p.sex==='f'?'f':'m'].scene.clone(true);src.updateMatrixWorld(true);
-  const parts=[];const sv=new THREE.Vector3();
-  src.traverse(o=>{if(!o.isMesh)return;const nm=o.name.replace(/_\d+$/,'').replace(/_[lr]$/,'');
-    if(nm==='skin'){o.material=MANNEQ;o.raycast=()=>{};return}
-    if(o.name==='skinhead'){o.material=MANNEQ;o.raycast=()=>{};return}
-    if(p.sex==='f'&&(nm==='hand_muscles'||nm==='foot_muscles')){o.material=MANNEQ;o.raycast=()=>{};return} // the female skin has no hands, so her hand muscles stand in
+  const parts=[];const sv=new THREE.Vector3(),sx=p.sex==='f'?'f':'m',LM=V.LM[sx],U=bodyUniforms(LM);
+  const man=o=>{o.material=deform(MANNEQ.clone(),U,o,'skin');o.raycast=()=>{};o.frustumCulled=false};
+  src.traverse(o=>{if(!o.isMesh)return;const nm=o.name.replace(/_\d+$/,'').replace(/_[lr]$/,'');o.frustumCulled=false;
+    if(nm==='skin'){man(o);return}
+    if(o.name==='skinhead'){man(o);return}
+    if(p.sex==='f'&&(nm==='hand_muscles'||nm==='foot_muscles')){man(o);return} // the female skin has no hands, so her hand muscles stand in
     if(HIDE.has(nm)||HIDE.has(o.name.replace(/_\d+$/,''))){o.visible=false;return}
-    if(nm in MESH){const m=muscleMat();o.material=m;o.getWorldScale(sv);o.geometry.boundingBox||o.geometry.computeBoundingBox();const bb=o.geometry.boundingBox;
+    if(nm in MESH){const m=deform(muscleMat(),U,o,'muscle');o.material=m;o.getWorldScale(sv);o.geometry.boundingBox||o.geometry.computeBoundingBox();const bb=o.geometry.boundingBox;
       m.userData.u.uCz.value=(bb.min.z+bb.max.z)/2;m.userData.u.uBand.value=.012/sv.x;
       m.userData.tone=.95+hash(o.name)*.09;const map=MESH[nm];parts.push({o,m,sc:sv.x,a:Array.isArray(map)?map[0]:map,b:Array.isArray(map)?map[1]:map,split:Array.isArray(map)});o.userData.part=parts[parts.length-1];return}
-    o.material=/eye/.test(nm)?EYE:BONE;o.raycast=()=>{};});
-  const g=new THREE.Group();g.add(src);return{g,parts,p,pivot:src.getObjectByName('headpivot')};
+    o.material=deform(BONE.clone(),U,o,'bone');o.raycast=()=>{};});
+  const g=new THREE.Group();g.add(src);return{g,parts,p,U,LM};
 }
-const FATW={abs:1.6,glutes:1.2,quads:1,hams:.8,chest:1,lats:.9,traps:.6,delts:.5,biceps:.5,triceps:.7,forearms:.3,calves:.45};
 // Body shape from height and weight. Height scales the whole body. At a fixed height, the cross-section
 // grows with mass, so width scales with sqrt(BMI / reference). Fat adds soft tissue on top, mostly core, hips and thighs.
-function shape(I){const p=I.p,f=p.sex==='f',sh=hIn(p)*.0254/V.H[f?'f':'m'],wf=clamp(Math.sqrt(bmi(p)/(f?21.5:22.5)),.82,1.32);
-  I.g.scale.set(sh*wf,sh,sh*(1+(wf-1)*1.15));I.h=hIn(p)*.0254;if(I.pivot)I.pivot.scale.set(1/wf,1,1/(1+(wf-1)*1.15));
-  return clamp((bfOf(p)-(f?24:16))*.0013,-.006,.03)}
+// Height scales the whole body evenly. Width, depth and muscle size by region come from body.js
+// (published circumference data plus strength per muscle group).
+function shape(I,instant){const p=I.p,f=p.sex==='f',k=f?'f':'m',sh=hIn(p)*.0254/V.H[k];
+  I.g.scale.set(sh,sh,sh);I.h=hIn(p)*.0254;
+  I.tgt=bodyTargets(p,bfOf(p),levels(p),V.H[k]);if(instant||!I.cur){I.cur=I.tgt;applyTargets(I.U,I.LM,I.cur)}I.anim=90}
 function style(I,o,instant){
-  const L=levels(I.p),fg=shape(I),SC=o.mode==='size'?muscleScore(I.p):null;
+  shape(I,instant);const SC=o.mode==='size'?muscleScore(I.p):null;
   for(const pt of I.parts){const u=pt.m.userData.u,t=pt.m.userData.t;
-    const fe=I.p.sex==='f';t.ga=(grow(pt.a?L[pt.a]:5,fe)+(pt.a?fg*FATW[pt.a]*(fe?.6:1):0))/pt.sc;t.gb=(grow(pt.b?L[pt.b]:5,fe)+(pt.b?fg*FATW[pt.b]*(fe?.6:1):0))/pt.sc;t.ca.set(colorFor(pt.a,o,SC)).multiplyScalar(pt.m.userData.tone);t.cb.set(colorFor(pt.b,o,SC)).multiplyScalar(pt.m.userData.tone);
+    t.ga=0;t.gb=0;t.ca.set(colorFor(pt.a,o,SC)).multiplyScalar(pt.m.userData.tone);t.cb.set(colorFor(pt.b,o,SC)).multiplyScalar(pt.m.userData.tone);
     if(instant){u.uGA.value=t.ga;u.uGB.value=t.gb;u.uCA.value.copy(t.ca);u.uCB.value.copy(t.cb)}
     u.uSplit.value=pt.split?1:0;}
 }
@@ -298,7 +303,7 @@ async function initV(){
     const ld=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),got={m:0,f:0};
     const one=(k,u)=>ld.loadAsync(u,e=>{got[k]=e.loaded;V.pct=Math.round((got.m+got.f)/6.2e6*100);const el=document.querySelector('.v3 .ld');if(el)el.textContent='Loading your body '+Math.min(99,V.pct)+'%'});
     const [m,f]=await Promise.all([one('m','./male.glb'),one('f','./female.glb')]);
-    mannequin(m);mannequin(f);V.gl={m,f};V.H={m:new THREE.Box3().setFromObject(m.scene).max.y,f:new THREE.Box3().setFromObject(f.scene).max.y};V.ok=true;bindPointer();requestAnimationFrame(loop);
+    mannequin(m);mannequin(f);V.LM={m:rigModel(m),f:rigModel(f)};smoothThighs(f,V.LM.f);V.gl={m,f};V.H={m:new THREE.Box3().setFromObject(m.scene).max.y,f:new THREE.Box3().setFromObject(f.scene).max.y};V.ok=true;bindPointer();requestAnimationFrame(loop);
   }catch(e){V.err=e;console.error(e)}
   if(S.p&&$('#ob').hidden)render();
 }
@@ -329,7 +334,7 @@ function loop(){
   if(!V.host||!V.r.domElement.isConnected||document.hidden)return;
   if(V.snap!=null){V.rot+=(V.snap-V.rot)*.14;if(Math.abs(V.snap-V.rot)<.002){V.rot=V.snap;V.snap=null}}
   else if(!V.drag){V.rot+=V.vel;V.vel*=.93;if(V.auto&&Math.abs(V.vel)<.001)V.rot+=.005}
-  for(const it of V.items){it.I.g.rotation.y=V.rot;for(const pt of it.I.parts){const u=pt.m.userData.u,t=pt.m.userData.t;u.uGA.value+=(t.ga-u.uGA.value)*.08;u.uGB.value+=(t.gb-u.uGB.value)*.08;u.uCA.value.lerp(t.ca,.15);u.uCB.value.lerp(t.cb,.15)}}
+  for(const it of V.items){it.I.g.rotation.y=V.rot;const I=it.I;if(I.anim>0&&I.tgt){I.anim--;I.cur=I.anim?lerpTargets(I.cur,I.tgt,.08):I.tgt;applyTargets(I.U,I.LM,I.cur)}for(const pt of it.I.parts){const u=pt.m.userData.u,t=pt.m.userData.t;u.uGA.value+=(t.ga-u.uGA.value)*.08;u.uGB.value+=(t.gb-u.uGB.value)*.08;u.uCA.value.lerp(t.ca,.15);u.uCB.value.lerp(t.cb,.15)}}
   V.r.render(V.sc,V.cam);
 }
 function face(back){V.auto=false;V.vel=0;const tgt=back?Math.PI:0;V.snap=tgt+Math.round((V.rot-tgt)/(2*Math.PI))*2*Math.PI;document.querySelectorAll('[data-spin]').forEach(b=>b.classList.remove('on'))}
@@ -688,6 +693,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='csv'&&t.files[0]){const r=new FileReader();r.onload=()=>{let msg;try{msg=importCSV(String(r.result))}catch(er){msg='Could not read that file.'}const el=$('#csvres');if(el)el.textContent=msg;chips();const sp=document.querySelector('#t-log .card:last-child');setTimeout(()=>{rLog();const el2=$('#csvres');if(el2)el2.textContent=msg},50)};r.readAsText(t.files[0])}
 });
 RK.injectCSS();
+if(/[?&]lab\b/.test(location.search))window.LAB={V,makeInst,style,THREE,levels,bfOf,build};
 // Mr. Buff tutorial: shows on a brand-new install; people who already set up the app never see it unless they replay it.
 initTutorial({show:t=>{if(tab!==t){tab=t;sel=null;if(t==='log'&&TV==='done')TV='home';render();scrollTo(0,0)}},done:st=>{S.tut=st;save()},badge:()=>RK.badgeSVG(5,{size:72,div:'II'})});
 if(S.p&&!S.tut){S.tut='done';save()}
